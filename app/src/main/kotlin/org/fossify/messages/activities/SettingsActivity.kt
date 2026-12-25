@@ -34,7 +34,12 @@ import org.fossify.messages.databinding.ActivitySettingsBinding
 import org.fossify.messages.dialogs.ExportMessagesDialog
 import org.fossify.messages.extensions.config
 import org.fossify.messages.extensions.emptyMessagesRecycleBin
+import org.fossify.messages.extensions.getActiveSimCards
 import org.fossify.messages.extensions.messagesDB
+import org.fossify.messages.extensions.simSelector
+import org.fossify.messages.helpers.CONTACT_FORMAT_ASK
+import org.fossify.messages.helpers.CONTACT_FORMAT_CARD
+import org.fossify.messages.helpers.CONTACT_FORMAT_TEXT
 import org.fossify.messages.helpers.FILE_SIZE_100_KB
 import org.fossify.messages.helpers.FILE_SIZE_1_MB
 import org.fossify.messages.helpers.FILE_SIZE_200_KB
@@ -46,9 +51,15 @@ import org.fossify.messages.helpers.LOCK_SCREEN_NOTHING
 import org.fossify.messages.helpers.LOCK_SCREEN_SENDER
 import org.fossify.messages.helpers.LOCK_SCREEN_SENDER_MESSAGE
 import org.fossify.messages.helpers.MessagesImporter
+import org.fossify.messages.helpers.SIZE_EXTRA_LARGE
+import org.fossify.messages.helpers.SIZE_LARGE
+import org.fossify.messages.helpers.SIZE_NORMAL
 import org.fossify.messages.helpers.refreshConversations
+import org.fossify.messages.models.SIMCard
 import java.util.Locale
 import kotlin.system.exitProcess
+
+private const val PHONE_DEFAULT_SIM = 0
 
 class SettingsActivity : SimpleActivity() {
     private var blockedNumbersAtPause = -1
@@ -105,6 +116,10 @@ class SettingsActivity : SimpleActivity() {
         setupManageBlockedKeywords()
         setupChangeDateTimeFormat()
         setupFontSize()
+        setupInterfaceSize()
+        setupMessageFieldSize()
+        setupDefaultSim()
+        setupContactFormat()
         setupShowCharacterCounter()
         setupUseSimpleCharacters()
         setupSendOnEnter()
@@ -246,6 +261,89 @@ class SettingsActivity : SimpleActivity() {
             }
         }
     }
+
+    private fun setupInterfaceSize() = binding.apply {
+        settingsInterfaceSize.text = getSizeText(config.interfaceSize)
+        settingsInterfaceSizeHolder.setOnClickListener {
+            showSizePicker(R.string.interface_size, config.interfaceSize) {
+                config.interfaceSize = it
+                recreate()
+            }
+        }
+    }
+
+    private fun setupMessageFieldSize() = binding.apply {
+        settingsMessageFieldSize.text = getSizeText(config.messageFieldSize)
+        settingsMessageFieldSizeHolder.setOnClickListener {
+            showSizePicker(R.string.message_field_size, config.messageFieldSize) {
+                config.messageFieldSize = it
+                settingsMessageFieldSize.text = getSizeText(it)
+            }
+        }
+    }
+
+    private fun showSizePicker(titleId: Int, currentSize: Int, callback: (Int) -> Unit) {
+        val items = listOf(SIZE_NORMAL, SIZE_LARGE, SIZE_EXTRA_LARGE)
+            .mapTo(ArrayList()) { RadioItem(it, getSizeText(it)) }
+        RadioGroupDialog(this, items, currentSize, titleId) { callback(it as Int) }
+    }
+
+    private fun getSizeText(size: Int) = getString(
+        when (size) {
+            SIZE_LARGE -> R.string.size_large
+            SIZE_EXTRA_LARGE -> R.string.size_extra_large
+            else -> R.string.size_normal
+        }
+    )
+
+    private fun setupDefaultSim() = binding.apply {
+        val cards = getActiveSimCards()
+        settingsDefaultSimHolder.beVisibleIf(simSelector.shouldShowSimOptions(cards))
+        settingsDefaultSim.text = getDefaultSimText(cards)
+        settingsDefaultSimHolder.setOnClickListener {
+            val items = arrayListOf(RadioItem(PHONE_DEFAULT_SIM, getString(R.string.same_as_phone)))
+            cards.mapTo(items) { RadioItem(it.id, it.label, it) }
+
+            val defaultSimId = config.defaultSimId
+            val checkedItemId = if (defaultSimId == null) {
+                PHONE_DEFAULT_SIM
+            } else {
+                cards.find { it.subscriptionId == defaultSimId }?.id ?: -1
+            }
+
+            RadioGroupDialog(this@SettingsActivity, items, checkedItemId, R.string.default_sim) {
+                config.defaultSimId = (it as? SIMCard)?.subscriptionId
+                settingsDefaultSim.text = getDefaultSimText(cards)
+            }
+        }
+    }
+
+    private fun getDefaultSimText(cards: List<SIMCard>): String {
+        val defaultSimId = config.defaultSimId ?: return getString(R.string.same_as_phone)
+        return cards.find { it.subscriptionId == defaultSimId }?.label
+            ?: getString(R.string.selected_sim_unavailable)
+    }
+
+    private fun setupContactFormat() = binding.apply {
+        settingsContactFormat.text = getContactFormatText(config.contactFormat)
+        settingsContactFormatHolder.setOnClickListener {
+            val items = listOf(CONTACT_FORMAT_CARD, CONTACT_FORMAT_TEXT, CONTACT_FORMAT_ASK)
+                .mapTo(ArrayList()) { RadioItem(it, getContactFormatText(it)) }
+
+            RadioGroupDialog(this@SettingsActivity, items, config.contactFormat, R.string.contact_format) {
+                config.contactFormat = it as Int
+                settingsContactFormat.text = getContactFormatText(it)
+            }
+        }
+    }
+
+    private fun getContactFormatText(format: Int) = getString(
+        when (format) {
+            CONTACT_FORMAT_TEXT -> org.fossify.commons.R.string.text
+            CONTACT_FORMAT_ASK -> R.string.contact_format_ask
+            else -> R.string.contact_format_card
+        }
+    )
 
     private fun setupShowCharacterCounter() = binding.apply {
         settingsShowCharacterCounter.isChecked = config.showCharacterCounter

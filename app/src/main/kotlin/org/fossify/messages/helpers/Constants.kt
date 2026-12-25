@@ -14,7 +14,11 @@ const val THREAD_NUMBER = "thread_number"
 const val THREAD_ATTACHMENT_URI = "thread_attachment_uri"
 const val THREAD_ATTACHMENT_URIS = "thread_attachment_uris"
 const val SEARCHED_MESSAGE_ID = "searched_message_id"
-const val USE_SIM_ID_PREFIX = "use_sim_id_"
+const val INTERFACE_SIZE = "interface_size"
+const val MESSAGE_FIELD_SIZE = "message_field_size"
+const val CONTACT_FORMAT = "contact_format"
+const val DEFAULT_SIM_ID = "default_sim_id"
+const val THREAD_SIM_ID_PREFIX = "thread_sim_id_"
 const val NOTIFICATION_CHANNEL_ID = "fossify_messages"
 const val SHOW_CHARACTER_COUNTER = "show_character_counter"
 const val USE_SIMPLE_CHARACTERS = "use_simple_characters"
@@ -71,6 +75,16 @@ const val ATTACHMENT_MEDIA = 8
 const val ATTACHMENT_VCARD = 9
 const val ATTACHMENT_AUDIO = 10
 
+// interface and message field sizes
+const val SIZE_NORMAL = 0
+const val SIZE_LARGE = 1
+const val SIZE_EXTRA_LARGE = 2
+
+// formats of sent contacts
+const val CONTACT_FORMAT_CARD = 0
+const val CONTACT_FORMAT_TEXT = 1
+const val CONTACT_FORMAT_ASK = 2
+
 // lock screen visibility constants
 const val LOCK_SCREEN_SENDER_MESSAGE = 1
 const val LOCK_SCREEN_SENDER = 2
@@ -120,3 +134,7 @@ fun generateStableId(type: Int, key: Long): Long {
     require(type in 0 until (1 shl THREAD_TYPE_BITS))
     return (type.toLong() shl THREAD_TYPE_SHIFT) or (key and THREAD_KEY_MASK)
 }
+
+const val SOURCE_CODE_URL = "https://github.com/MaksZys/Messages"
+const val REPORT_PROBLEM_URL = "$SOURCE_CODE_URL/issues"
+const val ORIGINAL_APP_URL = "https://github.com/FossifyOrg/Messages"

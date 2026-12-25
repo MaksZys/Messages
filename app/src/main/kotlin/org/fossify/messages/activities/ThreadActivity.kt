@@ -19,7 +19,7 @@ import android.provider.Telephony.Sms.MESSAGE_TYPE_QUEUED
 import android.provider.Telephony.Sms.STATUS_NONE
 import android.telephony.SmsManager
 import android.telephony.SmsMessage
-import android.telephony.SubscriptionInfo
+import android.telephony.SubscriptionManager
 import android.text.TextUtils
 import android.text.format.DateUtils
 import android.text.format.DateUtils.FORMAT_NO_YEAR
@@ -27,6 +27,7 @@ import android.text.format.DateUtils.FORMAT_SHOW_DATE
 import android.text.format.DateUtils.FORMAT_SHOW_TIME
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.MenuItem
 import android.view.View
@@ -37,6 +38,7 @@ import android.widget.LinearLayout
 import android.widget.LinearLayout.LayoutParams
 import android.widget.RelativeLayout
 import android.widget.Toast
+import androidx.annotation.ColorRes
 import androidx.annotation.StringRes
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.constraintlayout.widget.ConstraintLayout
@@ -50,6 +52,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import java.io.File
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
@@ -124,6 +127,7 @@ import org.fossify.messages.extensions.deleteSmsDraft
 import org.fossify.messages.extensions.dialNumber
 import org.fossify.messages.extensions.emptyMessagesRecycleBinForConversation
 import org.fossify.messages.extensions.filterNotInByKey
+import org.fossify.messages.extensions.getActiveSimCards
 import org.fossify.messages.extensions.getAddresses
 import org.fossify.messages.extensions.getDefaultKeyboardHeight
 import org.fossify.messages.extensions.getFileSizeFromUri
@@ -131,10 +135,11 @@ import org.fossify.messages.extensions.getMessages
 import org.fossify.messages.extensions.getSmsDraft
 import org.fossify.messages.extensions.getThreadId
 import org.fossify.messages.extensions.getThreadParticipants
+import org.fossify.messages.extensions.getThreadSim
 import org.fossify.messages.extensions.getThreadTitle
-import org.fossify.messages.extensions.indexOfFirstOrNull
 import org.fossify.messages.extensions.isGifMimeType
 import org.fossify.messages.extensions.isImageMimeType
+import org.fossify.messages.extensions.isVCardMimeType
 import org.fossify.messages.extensions.launchConversationDetails
 import org.fossify.messages.extensions.markMessageRead
 import org.fossify.messages.extensions.markThreadMessagesRead
@@ -149,6 +154,7 @@ import org.fossify.messages.extensions.restoreMessageFromRecycleBin
 import org.fossify.messages.extensions.saveSmsDraft
 import org.fossify.messages.extensions.shouldUnarchive
 import org.fossify.messages.extensions.showWithAnimation
+import org.fossify.messages.extensions.simSelector
 import org.fossify.messages.extensions.subscriptionManagerCompat
 import org.fossify.messages.extensions.toArrayList
 import org.fossify.messages.extensions.toSortedMessages
@@ -159,6 +165,10 @@ import org.fossify.messages.helpers.AudioPlayerManager
 import org.fossify.messages.helpers.CAPTURE_AUDIO_INTENT
 import org.fossify.messages.helpers.CAPTURE_PHOTO_INTENT
 import org.fossify.messages.helpers.CAPTURE_VIDEO_INTENT
+import org.fossify.messages.helpers.CONTACT_FORMAT
+import org.fossify.messages.helpers.CONTACT_FORMAT_ASK
+import org.fossify.messages.helpers.CONTACT_FORMAT_CARD
+import org.fossify.messages.helpers.CONTACT_FORMAT_TEXT
 import org.fossify.messages.helpers.FILE_SIZE_NONE
 import org.fossify.messages.helpers.IS_LAUNCHED_FROM_SHORTCUT
 import org.fossify.messages.helpers.IS_RECYCLE_BIN
@@ -170,6 +180,8 @@ import org.fossify.messages.helpers.PICK_SAVE_DIR_INTENT
 import org.fossify.messages.helpers.PICK_SAVE_FILE_INTENT
 import org.fossify.messages.helpers.PICK_VIDEO_INTENT
 import org.fossify.messages.helpers.SEARCHED_MESSAGE_ID
+import org.fossify.messages.helpers.SIZE_EXTRA_LARGE
+import org.fossify.messages.helpers.SIZE_LARGE
 import org.fossify.messages.helpers.THREAD_ATTACHMENT_URI
 import org.fossify.messages.helpers.THREAD_ATTACHMENT_URIS
 import org.fossify.messages.helpers.THREAD_ID
@@ -177,8 +189,10 @@ import org.fossify.messages.helpers.THREAD_NUMBER
 import org.fossify.messages.helpers.THREAD_TEXT
 import org.fossify.messages.helpers.THREAD_TITLE
 import org.fossify.messages.helpers.generateRandomId
+import org.fossify.messages.helpers.parseVCardFromUri
 import org.fossify.messages.helpers.refreshConversations
 import org.fossify.messages.helpers.refreshMessages
+import org.fossify.messages.helpers.toContactText
 import org.fossify.messages.messaging.cancelScheduleSendPendingIntent
 import org.fossify.messages.messaging.isLongMmsMessage
 import org.fossify.messages.messaging.isShortCodeWithLetters
@@ -200,12 +214,18 @@ import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import org.joda.time.DateTime
-import java.io.File
+
+private const val MESSAGE_FIELD_SCALE_LARGE = 1.5f
+private const val MESSAGE_FIELD_SCALE_EXTRA_LARGE = 2.25f
+private const val SIM_BAR_PULSE_SCALE = 1.05f
+private const val SIM_BAR_PULSE_DURATION = 300L
 
 class ThreadActivity : SimpleActivity() {
     private var threadId = 0L
-    private var currentSIMCardIndex = 0
+    private var currentSim: SIMCard? = null
     private var isActivityVisible = false
+    private var isDraftRestored = false
+    private val pendingContactTexts = ArrayList<String>()
     private var refreshedSinceSent = false
     private var threadItems: List<ThreadItem> = emptyList()
     private var bus: EventBus? = null
@@ -213,7 +233,6 @@ class ThreadActivity : SimpleActivity() {
     private var participants = ArrayList<SimpleContact>()
     private var privateContacts = ArrayList<SimpleContact>()
     private var messages: List<Message> = emptyList()
-    private val availableSIMCards = ArrayList<SIMCard>()
     private var pendingAttachmentsToSave: List<Attachment>? = null
     private var capturedImageUri: Uri? = null
     private var loadingOlderMessages = false
@@ -231,6 +250,12 @@ class ThreadActivity : SimpleActivity() {
     private var isAttachmentPickerVisible = false
 
     private val binding by viewBinding(ActivityThreadBinding::inflate)
+
+    private val simCardsListener by lazy {
+        object : SubscriptionManager.OnSubscriptionsChangedListener() {
+            override fun onSubscriptionsChanged() = setupSimBar()
+        }
+    }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -275,6 +300,14 @@ class ThreadActivity : SimpleActivity() {
         maybeSetupRecycleBinView()
     }
 
+    override fun onStart() {
+        super.onStart()
+        try {
+            subscriptionManagerCompat().addOnSubscriptionsChangedListener(simCardsListener)
+        } catch (_: SecurityException) {
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         setupTopAppBar(
@@ -297,11 +330,13 @@ class ThreadActivity : SimpleActivity() {
             }
 
             val smsDraft = getSmsDraft(threadId)
-            if (smsDraft.isNotEmpty()) {
-                runOnUiThread {
+            runOnUiThread {
+                if (smsDraft.isNotEmpty()) {
                     binding.messageHolder.threadTypeMessage.setText(smsDraft)
                     binding.messageHolder.threadTypeMessage.setSelection(smsDraft.length)
                 }
+                isDraftRestored = isActivityVisible
+                writePendingContactTexts()
             }
 
             markThreadMessagesRead(threadId)
@@ -310,6 +345,7 @@ class ThreadActivity : SimpleActivity() {
         val bottomBarColor = getBottomBarColor()
         binding.messageHolder.root.setBackgroundColor(bottomBarColor)
         binding.shortCodeHolder.root.setBackgroundColor(bottomBarColor)
+        setupSimBar()
     }
 
     override fun onPause() {
@@ -317,12 +353,14 @@ class ThreadActivity : SimpleActivity() {
         saveDraftMessage()
         bus?.post(Events.RefreshConversations())
         isActivityVisible = false
+        isDraftRestored = false
     }
 
     override fun onStop() {
         super.onStop()
         AudioPlayerManager.release()
         saveDraftMessage()
+        subscriptionManagerCompat().removeOnSubscriptionsChangedListener(simCardsListener)
     }
 
     override fun onBackPressedCompat(): Boolean {
@@ -463,7 +501,7 @@ class ThreadActivity : SimpleActivity() {
                 }
 
                 setupThreadTitle()
-                setupSIMSelector()
+                setupSimBar()
                 updateMessageType()
                 callback()
             }
@@ -564,7 +602,7 @@ class ThreadActivity : SimpleActivity() {
             setupAdapter()
             runOnUiThread {
                 setupThreadTitle()
-                setupSIMSelector()
+                setupSimBar()
                 callback()
             }
         }
@@ -747,6 +785,7 @@ class ThreadActivity : SimpleActivity() {
             val fakeThreadId = generateRandomId()
             createTemporaryThread(scheduledMessage, fakeThreadId, conversation)
             updateScheduledMessagesThreadId(messages, fakeThreadId)
+            simSelector.onThreadIdChanged(threadId, fakeThreadId)
             threadId = fakeThreadId
         }
     }
@@ -854,6 +893,17 @@ class ThreadActivity : SimpleActivity() {
         }
     }
 
+    private fun setupMessageFieldSize() {
+        val scale = when (config.messageFieldSize) {
+            SIZE_LARGE -> MESSAGE_FIELD_SCALE_LARGE
+            SIZE_EXTRA_LARGE -> MESSAGE_FIELD_SCALE_EXTRA_LARGE
+            else -> return
+        }
+
+        val normalHeight = resources.getDimension(org.fossify.commons.R.dimen.normal_icon_size)
+        binding.messageHolder.threadTypeMessage.minHeight = (normalHeight * scale).toInt()
+    }
+
     private fun setupButtons() = binding.apply {
         updateTextColors(threadHolder)
         val textColor = getProperTextColor()
@@ -874,6 +924,7 @@ class ThreadActivity : SimpleActivity() {
             threadCharacterCounter.setTextSize(TypedValue.COMPLEX_UNIT_PX, getTextSize())
 
             threadTypeMessage.setTextSize(TypedValue.COMPLEX_UNIT_PX, getTextSize())
+            setupMessageFieldSize()
             threadSendMessage.setOnClickListener {
                 sendMessage()
             }
@@ -960,10 +1011,10 @@ class ThreadActivity : SimpleActivity() {
 
             if (intent.extras?.containsKey(THREAD_ATTACHMENT_URI) == true) {
                 val uri = intent.getStringExtra(THREAD_ATTACHMENT_URI)!!.toUri()
-                addAttachment(uri)
+                addSharedFiles(listOf(uri))
             } else if (intent.extras?.containsKey(THREAD_ATTACHMENT_URIS) == true) {
-                (intent.getSerializableExtra(THREAD_ATTACHMENT_URIS) as? ArrayList<Uri>)?.forEach {
-                    addAttachment(it)
+                (intent.getSerializableExtra(THREAD_ATTACHMENT_URIS) as? ArrayList<Uri>)?.let {
+                    addSharedFiles(it)
                 }
             }
             scrollToBottomFab.setOnClickListener {
@@ -1072,86 +1123,75 @@ class ThreadActivity : SimpleActivity() {
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun setupSIMSelector() {
-        val availableSIMs = subscriptionManagerCompat().activeSubscriptionInfoList ?: return
-        if (availableSIMs.size > 1) {
-            availableSIMs.forEachIndexed { index, subscriptionInfo ->
-                var label = subscriptionInfo.displayName?.toString() ?: ""
-                if (subscriptionInfo.number?.isNotEmpty() == true) {
-                    label += " (${subscriptionInfo.number})"
-                }
-                val simCard = SIMCard(index + 1, subscriptionInfo.subscriptionId, label)
-                availableSIMCards.add(simCard)
-            }
+    private fun setupSimBar() {
+        val cards = getActiveSimCards()
+        val selection = getThreadSim(threadId, cards)
+        val previousSim = currentSim
+        currentSim = selection?.card
+        if (previousSim != null && previousSim != currentSim && messages.any { it.isScheduled }) {
+            // scheduled messages show the SIM they are going to be sent from
+            ensureBackgroundThread { setupAdapter() }
+        }
 
-            val numbers = ArrayList<String>()
-            participants.forEach { contact ->
-                contact.phoneNumbers.forEach {
-                    numbers.add(it.normalizedNumber)
-                }
-            }
-
-            if (numbers.isEmpty()) {
+        binding.messageHolder.apply {
+            if (selection == null || !simSelector.shouldShowSimOptions(cards)) {
+                threadSimBar.beGone()
                 return
             }
 
-            currentSIMCardIndex = getProperSimIndex(availableSIMs, numbers)
-            binding.messageHolder.threadSelectSimIcon.applyColorFilter(getProperTextColor())
-            binding.messageHolder.threadSelectSimIcon.beVisible()
-            binding.messageHolder.threadSelectSimNumber.beVisible()
-
-            if (availableSIMCards.isNotEmpty()) {
-                binding.messageHolder.threadSelectSimIcon.setOnClickListener {
-                    currentSIMCardIndex = (currentSIMCardIndex + 1) % availableSIMCards.size
-                    val currentSIMCard = availableSIMCards[currentSIMCardIndex]
-                    @SuppressLint("SetTextI18n")
-                    binding.messageHolder.threadSelectSimNumber.text = currentSIMCard.id.toString()
-                    val currentSubscriptionId = currentSIMCard.subscriptionId
-                    numbers.forEach {
-                        config.saveUseSIMIdAtNumber(it, currentSubscriptionId)
-                    }
-                    toast(currentSIMCard.label)
-                }
+            val card = selection.card
+            val backgroundColor = getColor(getSimColor(card))
+            val contentColor = backgroundColor.getContrastColor()
+            threadSimBar.beVisible()
+            threadSimBar.backgroundTintList = ColorStateList.valueOf(backgroundColor)
+            threadSimBar.contentDescription = getString(R.string.sending_from_sim, card.label)
+            threadSimBar.setOnClickListener { showSimPicker() }
+            threadSimBarLabel.text = card.label
+            threadSimBarNotice.beVisibleIf(selection.isThreadSimMissing)
+            arrayOf(threadSimBarLabel, threadSimBarNotice, threadSimBarChange).forEach {
+                it.setTextColor(contentColor)
             }
-
-            binding.messageHolder.threadSelectSimNumber.setTextColor(
-                getProperTextColor().getContrastColor()
-            )
-            try {
-                @SuppressLint("SetTextI18n")
-                binding.messageHolder.threadSelectSimNumber.text =
-                    (availableSIMCards[currentSIMCardIndex].id).toString()
-            } catch (e: Exception) {
-                showErrorToast(e)
-            }
+            arrayOf(threadSimBarIcon, threadSimBarArrow).forEach { it.applyColorFilter(contentColor) }
         }
     }
 
-    @SuppressLint("MissingPermission")
-    private fun getProperSimIndex(
-        availableSIMs: MutableList<SubscriptionInfo>,
-        numbers: List<String>,
-    ): Int {
-        val userPreferredSimId = config.getUseSIMIdAtNumber(numbers.first())
-        val userPreferredSimIdx =
-            availableSIMs.indexOfFirstOrNull { it.subscriptionId == userPreferredSimId }
+    @ColorRes
+    private fun getSimColor(card: SIMCard) = when (card.id) {
+        1 -> org.fossify.commons.R.color.md_blue_800
+        2 -> org.fossify.commons.R.color.md_deep_orange_800
+        else -> org.fossify.commons.R.color.md_green_800
+    }
 
-        val lastMessage = messages.lastOrNull()
-        val senderPreferredSimIdx = if (lastMessage?.isReceivedMessage() == true) {
-            availableSIMs.indexOfFirstOrNull { it.subscriptionId == lastMessage.subscriptionId }
-        } else {
-            null
+    private fun showSimPicker() {
+        val items = getActiveSimCards().map { RadioItem(it.id, it.label, it) }.toArrayList()
+        RadioGroupDialog(
+            activity = this,
+            items = items,
+            checkedItemId = currentSim?.id ?: -1,
+            titleId = R.string.send_from_sim
+        ) {
+            switchSim(it as SIMCard)
         }
+    }
 
-        val defaultSmsSubscriptionId = SmsManager.getDefaultSmsSubscriptionId()
-        val systemPreferredSimIdx = if (defaultSmsSubscriptionId >= 0) {
-            availableSIMs.indexOfFirstOrNull { it.subscriptionId == defaultSmsSubscriptionId }
-        } else {
-            null
+    private fun switchSim(card: SIMCard) {
+        simSelector.onManualSwitch(
+            threadId = threadId,
+            simId = card.subscriptionId,
+            cards = getActiveSimCards(),
+            phoneDefaultSimId = SmsManager.getDefaultSmsSubscriptionId()
+        )
+        setupSimBar()
+
+        // the SIM could have been removed while the picker was open
+        val label = currentSim?.label ?: return
+        toast(getString(R.string.now_sending_from_sim, label))
+        binding.messageHolder.threadSimBar.apply {
+            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+            scaleX = SIM_BAR_PULSE_SCALE
+            scaleY = SIM_BAR_PULSE_SCALE
+            animate().scaleX(1f).scaleY(1f).setDuration(SIM_BAR_PULSE_DURATION)
         }
-
-        return userPreferredSimIdx ?: senderPreferredSimIdx ?: systemPreferredSimIdx ?: 0
     }
 
     private fun blockNumber() {
@@ -1321,29 +1361,26 @@ class ThreadActivity : SimpleActivity() {
     }
 
     private fun shouldShowThreadDateTime(
-        message: Message,
+        date: Int,
+        simId: Int,
         prevDateTime: Int,
         prevSIMId: Int,
     ): Boolean {
         val isSentFromDifferentKnownSIM =
-            prevSIMId != -1 && message.subscriptionId != -1 && prevSIMId != message.subscriptionId
-        return message.date - prevDateTime > MIN_DATE_TIME_DIFF_SECS || isSentFromDifferentKnownSIM
+            prevSIMId != -1 && simId != -1 && prevSIMId != simId
+        return date - prevDateTime > MIN_DATE_TIME_DIFF_SECS || isSentFromDifferentKnownSIM
     }
 
-    @SuppressLint("MissingPermission")
     private fun getThreadItems(): List<ThreadItem> {
         if (isFinishing) {
             return emptyList()
         }
 
+        val sendingSimId = getSendingSimId()
         val messageSnapshot = messages.toSortedMessages()
         val items = ArrayList<ThreadItem>()
 
-        val subscriptionIdToSimId = HashMap<Int, String>()
-        subscriptionIdToSimId[-1] = "?"
-        subscriptionManagerCompat().activeSubscriptionInfoList?.forEachIndexed { index, subscriptionInfo ->
-            subscriptionIdToSimId[subscriptionInfo.subscriptionId] = "${index + 1}"
-        }
+        val simNumbers = getActiveSimCards().associate { it.subscriptionId to it.id.toString() }
 
         var prevDateTime = 0
         var prevSIMId = -2
@@ -1351,10 +1388,11 @@ class ThreadActivity : SimpleActivity() {
         val cnt = messageSnapshot.size
         for (i in 0 until cnt) {
             val message = messageSnapshot.getOrNull(i) ?: continue
+            val messageSimId = if (message.isScheduled) sendingSimId else message.subscriptionId
             // do not show the date/time above every message, only if the difference between the 2 messages is at least MIN_DATE_TIME_DIFF_SECS,
             // or if the message is sent from a different SIM
-            if (shouldShowThreadDateTime(message, prevDateTime, prevSIMId)) {
-                val simCardID = subscriptionIdToSimId[message.subscriptionId] ?: "?"
+            if (shouldShowThreadDateTime(message.date, messageSimId, prevDateTime, prevSIMId)) {
+                val simCardID = simNumbers[messageSimId] ?: "?"
                 items.add(ThreadDateTime(message.date, simCardID))
                 prevDateTime = message.date
             }
@@ -1382,7 +1420,7 @@ class ThreadActivity : SimpleActivity() {
                     )
                 )
             }
-            prevSIMId = message.subscriptionId
+            prevSIMId = messageSimId
         }
 
         if (hadUnreadItems) {
@@ -1466,7 +1504,7 @@ class ThreadActivity : SimpleActivity() {
                     if (it == ExportResult.EXPORT_OK) {
                         val vCardUri = getMyFileUri(outputFile)
                         runOnUiThread {
-                            addAttachment(vCardUri)
+                            withContactFormat(config.contactFormat) { addContact(vCardUri, it) }
                         }
                     } else {
                         toast(org.fossify.commons.R.string.unknown_error_occurred)
@@ -1476,6 +1514,78 @@ class ThreadActivity : SimpleActivity() {
                 toast(org.fossify.commons.R.string.unknown_error_occurred)
             }
         }
+    }
+
+    private fun addSharedFiles(uris: List<Uri>) {
+        val contacts = uris.filter { contentResolver.getType(it)?.isVCardMimeType() == true }
+        if (contacts.isEmpty()) {
+            uris.forEach { addAttachment(it) }
+            return
+        }
+
+        withContactFormat(
+            format = intent.getIntExtra(CONTACT_FORMAT, config.contactFormat),
+            onCancel = { (uris - contacts).forEach { addAttachment(it) } }
+        ) { format ->
+            // the files are added again when the screen is recreated, do not ask again then
+            intent.putExtra(CONTACT_FORMAT, format)
+            uris.forEach { if (it in contacts) addContact(it, format) else addAttachment(it) }
+        }
+    }
+
+    private fun withContactFormat(format: Int, onCancel: () -> Unit = {}, callback: (Int) -> Unit) {
+        if (format != CONTACT_FORMAT_ASK) {
+            callback(format)
+            return
+        }
+
+        val items = arrayListOf(
+            RadioItem(CONTACT_FORMAT_CARD, getString(R.string.contact_format_card)),
+            RadioItem(CONTACT_FORMAT_TEXT, getString(org.fossify.commons.R.string.text))
+        )
+        RadioGroupDialog(
+            activity = this,
+            items = items,
+            titleId = R.string.contact_format,
+            cancelCallback = onCancel
+        ) {
+            callback(it as Int)
+        }
+    }
+
+    private fun addContact(vCardUri: Uri, format: Int) {
+        if (format != CONTACT_FORMAT_TEXT) {
+            addAttachment(vCardUri)
+            return
+        }
+
+        parseVCardFromUri(this, vCardUri) { vCards ->
+            val text = vCards.toContactText()
+            runOnUiThread {
+                if (text == null) {
+                    addAttachment(vCardUri)
+                } else {
+                    pendingContactTexts.add(text)
+                    writePendingContactTexts()
+                }
+            }
+        }
+    }
+
+    private fun writePendingContactTexts() {
+        // restoring the draft replaces the whole message, contacts written before that would be lost
+        if (!isDraftRestored) return
+
+        val messageField = binding.messageHolder.threadTypeMessage
+        pendingContactTexts.forEach { contactText ->
+            val message = messageField.text.toString()
+            // the restored draft already has the contact when the screen is recreated
+            if (contactText !in message) {
+                messageField.setText(if (message.isBlank()) contactText else "${message.trimEnd()}\n$contactText")
+                messageField.setSelection(messageField.length())
+            }
+        }
+        pendingContactTexts.clear()
     }
 
     private fun getAttachmentsAdapter(): AttachmentsAdapter? {
@@ -1592,14 +1702,18 @@ class ThreadActivity : SimpleActivity() {
 
         text = removeDiacriticsIfNeeded(text)
 
-        val subscriptionId = availableSIMCards.getOrNull(currentSIMCardIndex)?.subscriptionId
-            ?: SmsManager.getDefaultSmsSubscriptionId()
+        val subscriptionId = getSendingSimId()
 
         if (isScheduledMessage) {
             sendScheduledMessage(text, subscriptionId)
         } else if (!confirmGroupMessageSendIfNeeded()) {
             sendNormalMessage(text, subscriptionId)
         }
+    }
+
+    private fun getSendingSimId(): Int {
+        val sim = currentSim ?: getThreadSim(threadId)?.card
+        return sim?.subscriptionId ?: SmsManager.getDefaultSmsSubscriptionId()
     }
 
     private fun confirmGroupMessageSendIfNeeded(): Boolean {
@@ -1642,6 +1756,7 @@ class ThreadActivity : SimpleActivity() {
                 val message = buildScheduledMessage(text, subscriptionId, messageId)
                 if (messages.isEmpty()) {
                     // create a temporary thread until a real message is sent
+                    simSelector.onThreadIdChanged(threadId, message.threadId)
                     threadId = message.threadId
                     createTemporaryThread(message, message.threadId, conversation)
                 }
@@ -1873,6 +1988,7 @@ class ThreadActivity : SimpleActivity() {
         val newMessages = getMessages(newThreadId, includeScheduledMessages = false)
         if (messageSnapshot.isNotEmpty() && messageSnapshot.all { it.isScheduled } && newMessages.isNotEmpty()) {
             // update scheduled messages with real thread id
+            simSelector.onThreadIdChanged(threadId, newThreadId)
             threadId = newThreadId
             updateScheduledMessagesThreadId(
                 messages = messageSnapshot.filter { it.threadId != threadId },
@@ -1900,7 +2016,7 @@ class ThreadActivity : SimpleActivity() {
             if (providerParticipantsChanged) {
                 setupThreadTitle()
             }
-            setupSIMSelector()
+            setupSimBar()
         }
     }
 
@@ -1938,7 +2054,7 @@ class ThreadActivity : SimpleActivity() {
                     messages = messages.toSortedMessages()
                         .filterNot { message.id == it.id }
                     extractAttachments(message)
-                    sendNormalMessage(message.body, message.subscriptionId)
+                    sendNormalMessage(message.body, getSendingSimId())
                     cancelScheduledMessageAndRefresh(message.id)
                 }
             }

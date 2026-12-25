@@ -1,6 +1,14 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.konan.properties.Properties
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
 import java.io.FileInputStream
 
 plugins {
@@ -37,6 +45,8 @@ android {
         targetSdk = project.libs.versions.app.build.targetSDK.get().toInt()
         versionName = project.property("VERSION_NAME").toString()
         versionCode = project.property("VERSION_CODE").toString().toInt()
+        // launcher icons have to be named after the app id, see toggleAppIconColor() in Fossify Commons
+        manifestPlaceholders["appId"] = project.property("APP_ID").toString()
         ksp {
             arg("room.schemaLocation", "$projectDir/schemas")
         }
@@ -115,7 +125,8 @@ android {
         )
     }
 
-    namespace = project.property("APP_ID").toString()
+    // the code stays in the original package, only the id of the published app can differ
+    namespace = "org.fossify.messages"
 
     lint {
         checkReleaseBuilds = false
@@ -125,9 +136,64 @@ android {
         lintConfig = rootProject.file("lint.xml")
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
+
     bundle {
         language {
             enableSplit = false
+        }
+    }
+}
+
+/**
+ * Fossify Commons treats every app without a Fossify app id as a fake: it shows warnings and blocks changing colors.
+ * This is an honestly renamed fork, so the checks compare with the app id of this app instead.
+ */
+abstract class AppIdCheckVisitorFactory : AsmClassVisitorFactory<AppIdCheckVisitorFactory.Parameters> {
+    interface Parameters : InstrumentationParameters {
+        @get:Input
+        val appId: Property<String>
+    }
+
+    override fun isInstrumentable(classData: ClassData): Boolean {
+        return classData.className == "org.fossify.commons.activities.BaseSimpleActivity" ||
+                classData.className == "org.fossify.commons.activities.CustomizationActivity"
+    }
+
+    override fun createClassVisitor(classContext: ClassContext, nextClassVisitor: ClassVisitor): ClassVisitor {
+        val appId = parameters.get().appId.get()
+        val replacements = mapOf("org.fossify." to appId, "yfissof" to appId.reversed())
+        val api = instrumentationContext.apiVersion.get()
+        return object : ClassVisitor(api, nextClassVisitor) {
+            override fun visitMethod(
+                access: Int,
+                name: String?,
+                descriptor: String?,
+                signature: String?,
+                exceptions: Array<out String>?,
+            ): MethodVisitor {
+                val next = super.visitMethod(access, name, descriptor, signature, exceptions)
+                return object : MethodVisitor(api, next) {
+                    override fun visitLdcInsn(value: Any?) = super.visitLdcInsn(replacements[value] ?: value)
+                }
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val appId = project.property("APP_ID").toString()
+        if (!appId.startsWith("org.fossify.")) {
+            (listOf(variant) + variant.nestedComponents).forEach { component ->
+                component.instrumentation.transformClassesWith(
+                    AppIdCheckVisitorFactory::class.java,
+                    InstrumentationScope.ALL
+                ) { it.appId.set(appId) }
+                component.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+            }
         }
     }
 }
@@ -153,4 +219,7 @@ dependencies {
     implementation(libs.bundles.room)
     ksp(libs.androidx.room.compiler)
     detektPlugins(libs.compose.detekt)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

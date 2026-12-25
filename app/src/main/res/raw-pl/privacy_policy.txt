@@ -1,0 +1,41 @@
+Polityka prywatności aplikacji Moje Wiadomości
+Ostatnia aktualizacja: 25 grudnia 2026
+
+Moje Wiadomości to aplikacja do wysyłania i odbierania wiadomości SMS i MMS. Jest nieoficjalną, zmodyfikowaną wersją otwartoźródłowej aplikacji Fossify Messages. Ta polityka dotyczy tylko aplikacji Moje Wiadomości.
+
+W skrócie
+- Twórca aplikacji nie zbiera, nie otrzymuje, nie sprzedaje ani nie udostępnia Twoich danych.
+- Aplikacja nie ma reklam, narzędzi analitycznych ani kont użytkowników.
+- Sama aplikacja nie ma dostępu do internetu. Wiadomości MMS wysyła i odbiera system Android oraz Twój operator.
+
+Dane, z których aplikacja korzysta w telefonie
+- Wiadomości SMS i MMS: aby je wyświetlać, wysyłać, odbierać, wyszukiwać, planować i usuwać.
+- Kontakty: aby pokazywać imiona i zdjęcia osób, z którymi piszesz, oraz umożliwić wybór lub wysłanie kontaktu.
+- Informacje o telefonie i kartach SIM: aby umożliwić wybór karty SIM i pokazać, która jest używana.
+- Połączenia telefoniczne: aby zadzwonić pod numer, gdy o to poprosisz.
+- Zdjęcia, filmy, nagrania i pliki: tylko te, które wybierzesz do załączenia, zapisania, eksportu lub importu.
+- Powiadomienia i alarmy: aby informować o nowych wiadomościach i wysyłać zaplanowane wiadomości na czas.
+
+Dokąd trafiają dane
+- Wysyłane wiadomości trafiają do Twojego operatora i do ich odbiorców. Operator ma własną politykę prywatności.
+- Gdy coś udostępniasz, otwierasz link lub zapisujesz plik, dane otrzymuje wybrana przez Ciebie aplikacja.
+- Jeśli w ustawieniach telefonu włączona jest kopia zapasowa, Android może zapisać kopię danych aplikacji, w tym wiadomości, na Twoim koncie Google. Możesz to wyłączyć w ustawieniach telefonu.
+
+Jak dane są przechowywane i chronione
+- Ustawienia, wersje robocze, zaplanowane wiadomości i kopie wiadomości są w prywatnej pamięci aplikacji. Android nie pozwala innym aplikacjom ich odczytać.
+- Wiadomości są też w pamięci wiadomości systemu Android. Mogą je tam odczytać inne aplikacje, którym na to pozwolisz.
+- Pliki z wyeksportowanymi wiadomościami nie są szyfrowane. Przechowuj je w bezpiecznym miejscu.
+
+Jak długo dane są przechowywane i jak je usunąć
+- Dane pozostają w telefonie, dopóki ich nie usuniesz. Wiadomości możesz usunąć w aplikacji.
+- Jeśli korzystasz z kosza, usuń wiadomości także z niego.
+- Odinstalowanie aplikacji usuwa jej prywatne dane. Wiadomości w pamięci systemu Android pozostają w telefonie.
+- Twórca aplikacji nie ma kopii Twoich danych, więc nie ma po swojej stronie niczego do usunięcia.
+
+Dzieci
+Aplikacja nie jest skierowana do dzieci i nie zbiera danych o nikim.
+
+Zmiany i kontakt
+Zmiany tej polityki będą publikowane pod tym samym adresem i w aplikacji.
+Pytania: https://github.com/MaksZys/Messages/issues
+Zgłoszenia są tam publiczne, więc nie podawaj w nich prywatnych danych.

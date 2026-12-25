@@ -1,32 +1,31 @@
-Fossify Messages to Twój zaufany towarzysz do przesyłania wiadomości, który został zaprojektowany tak, aby na różne sposoby usprawnić korzystanie z nich.
+Moje Wiadomości to prosta aplikacja do SMS-ów i MMS-ów dla telefonów z dwiema kartami SIM. Zawsze widzisz, z której karty wysyłasz wiadomość.
 
-📱 Z ŁATWOŚCIĄ POZOSTAŃ W KONTAKCIE:
-Z Fossify Messages możesz bezproblemowo wysyłać wiadomości SMS i MMS, aby pozostać w kontakcie z bliskimi. Ciesz się komunikacją grupową opartą na wiadomościach SMS/MMS i wyrażaj siebie za pomocą zdjęć, emotikon i szybkich pozdrowień.
+To nieoficjalna, zmodyfikowana wersja otwartoźródłowej aplikacji Fossify Messages. Powstała, aby rozwiązać problemy z domyślną kartą SIM. Nie jest powiązana z Fossify ani przez Fossify wspierana.
 
-🚫 BLOKUJ NIECHCIANE WIADOMOŚCI:
-Przejmij kontrolę nad wiadomościami dzięki niezawodnej funkcji blokowania łatwo zapobiegającej niechcianym wiadomościom nawet od nieznanych kontaktów. Możesz także eksportować i importować zablokowane numery dla bezproblemowego tworzenia kopii zapasowej. Dodatkowo dostosuj swoje doświadczenie, zapobiegając dostawaniu wiadomości z określonymi słowami lub frazami.
+CO DODAJE TA WERSJA
+• Domyślna karta SIM: wybierz kartę używaną w rozmowach.
+• Wyraźne oznaczenie karty: w rozmowie widać kartę SIM i operatora.
+• Bez przypadkowych zmian: kartę wybiera się z listy, a nie jednym dotknięciem.
+• Odpowiedzi z powiadomień są wysyłane z właściwej karty.
+• Zaplanowane wiadomości używają karty wybranej w rozmowie.
+• Większy interfejs i pole wiadomości, które ułatwiają czytanie i pisanie.
+• Kontakt można wysłać jako wizytówkę lub zwykły tekst.
 
-🔒 BEZPROBLEMOWA KOPIA ZAPASOWA SMS-ÓW:
-Pożegnaj obawy związane z utratą ważnych wiadomości. Fossify Messages oferuje wygodną funkcję tworzenia kopii zapasowych SMS-ów, umożliwiając Ci eksport i import wiadomości. Dzięki tej funkcji możesz łatwo zmienić urządzenie bez utraty Twoich cennych rozmów.
+CO JESZCZE POTRAFI
+• Wysyłanie i odbieranie SMS-ów i MMS-ów, także grupowych.
+• Planowanie wiadomości.
+• Blokowanie numerów i słów.
+• Wyszukiwanie, archiwizowanie i przypinanie rozmów.
+• Eksport i import wiadomości.
+• Ciemny motyw i własne kolory.
 
-🚀 NIESAMOWITA SZYBKOŚĆ I LEKKOŚĆ:
-Mimo swoich potężnych funkcji Fossify Messages może pochwalić się zauważalnie małym rozmiarem aplikacji, czyniąc ją szybką i łatwą do pobrania i zainstalowania. Doświadcz szybkości i wydajności, ciesząc się spokojem ducha zapewnionym dzięki kopii zapasowej SMS-ów.
+UPRAWNIENIA
+Aplikacja musi być domyślną aplikacją do SMS-ów. Uprawnień do SMS-ów używa tylko do wyświetlania, odbierania i wysyłania Twoich wiadomości.
 
-🔐 WIĘKSZA PRYWATNOŚĆ:
-Dostosuj, co ma być wyświetlane na Twoim ekranie blokady dla dodatkowej prywatności. Wybierz, czy chcesz wyświetlać tylko nadawcę, treść wiadomości, czy nie wyświetlać niczego. Twoje wiadomości są pod Twoją kontrolą.
+PRYWATNOŚĆ
+Bez reklam, bez narzędzi analitycznych i bez kont. Sama aplikacja nie ma dostępu do internetu.
 
-🔍 WYDAJNE WYSZUKIWANIE WIADOMOŚCI:
-Pożegnaj niekończące się przewijanie przez rozmowy. Fossify Messages upraszcza znajdowanie wiadomości dzięki szybkiej i wydajnej funkcji wyszukiwania. Znajdź to, czego potrzebujesz, gdy tego potrzebujesz.
-
-🌈 NOWOCZESNY WYGLĄD I PRZYJAZNY INTERFEJS:
-Ciesz się czystym, nowoczesnym wyglądem i przyjaznym dla użytkownika interfejsem. Aplikacja zawiera Material Design i opcję ciemnego motywu, zapewniając atrakcyjne wizualnie i wygodne doświadczenie użytkownika.
-
-🌐 OTWARTOŹRÓDŁOWA TRANSPARENTNOŚĆ:
-Twoja prywatność jest najwyższym priorytetem. Fossify Messages działa bez konieczności połączenia z Internetem, gwarantując bezpieczeństwo i stabilność wiadomości. Nasza aplikacja jest całkowicie wolna od reklam i nie wymaga niepotrzebnych uprawnień. Co więcej, jest w pełni otwartoźródłowa, zapewniając Ci spokój ducha, ponieważ masz dostęp do kodu źródłowego na potrzeby kontroli bezpieczeństwa i prywatności.
-
-Przejdź na Fossify Messages i doświadcz przesyłania wiadomości w sposób, w jaki powinno ono być – prywatne, wydajne i przyjazne dla użytkownika. Pobierz teraz i dołącz do naszej społeczności dbającej o bezpieczeństwo korzystania z wiadomości.
-
-Odkryj więcej aplikacji od Fossify: https://www.fossify.org
-Kod źródłowy: https://www.github.com/FossifyOrg
-Dołącz do społeczności na Reddicie: https://www.reddit.com/r/Fossify
-Połącz się na Telegramie: https://t.me/Fossify
+OTWARTY KOD
+Aplikacja jest wolnym oprogramowaniem na licencji GNU GPL v3.
+Kod źródłowy: https://github.com/MaksZys/Messages
+Oryginalna aplikacja: https://github.com/FossifyOrg/Messages

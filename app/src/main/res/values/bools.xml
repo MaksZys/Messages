@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fossify Commons asks users of free apps to rate them and to donate to Fossify, this fork should not do that -->
+    <bool name="is_paid_app">true</bool>
+</resources>

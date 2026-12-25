@@ -1,20 +1,37 @@
 package org.fossify.messages.helpers
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.fossify.commons.helpers.BaseConfig
 import org.fossify.messages.extensions.getDefaultKeyboardHeight
 import org.fossify.messages.models.Conversation
 
-class Config(context: Context) : BaseConfig(context) {
+class Config(context: Context) : BaseConfig(context), SimStore {
     companion object {
         fun newInstance(context: Context) = Config(context)
     }
 
-    fun saveUseSIMIdAtNumber(number: String, SIMId: Int) {
-        prefs.edit().putInt(USE_SIM_ID_PREFIX + number, SIMId).apply()
+    override var defaultSimId: Int?
+        get() = prefs.getOptionalInt(DEFAULT_SIM_ID)
+        set(defaultSimId) = prefs.putOptionalInt(DEFAULT_SIM_ID, defaultSimId)
+
+    override fun getThreadSimId(threadId: Long) = prefs.getOptionalInt(THREAD_SIM_ID_PREFIX + threadId)
+
+    override fun saveThreadSimId(threadId: Long, simId: Int?) {
+        prefs.putOptionalInt(THREAD_SIM_ID_PREFIX + threadId, simId)
     }
 
-    fun getUseSIMIdAtNumber(number: String) = prefs.getInt(USE_SIM_ID_PREFIX + number, 0)
+    var interfaceSize: Int
+        get() = prefs.getInt(INTERFACE_SIZE, SIZE_NORMAL)
+        set(interfaceSize) = prefs.edit().putInt(INTERFACE_SIZE, interfaceSize).apply()
+
+    var messageFieldSize: Int
+        get() = prefs.getInt(MESSAGE_FIELD_SIZE, SIZE_NORMAL)
+        set(messageFieldSize) = prefs.edit().putInt(MESSAGE_FIELD_SIZE, messageFieldSize).apply()
+
+    var contactFormat: Int
+        get() = prefs.getInt(CONTACT_FORMAT, CONTACT_FORMAT_CARD)
+        set(contactFormat) = prefs.edit().putInt(CONTACT_FORMAT, contactFormat).apply()
 
     var showCharacterCounter: Boolean
         get() = prefs.getBoolean(SHOW_CHARACTER_COUNTER, false)
@@ -151,4 +168,10 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(KEEP_CONVERSATIONS_ARCHIVED, false)
         set(keepConversationsArchived) = prefs.edit()
             .putBoolean(KEEP_CONVERSATIONS_ARCHIVED, keepConversationsArchived).apply()
+}
+
+private fun SharedPreferences.getOptionalInt(key: String): Int? = if (contains(key)) getInt(key, 0) else null
+
+private fun SharedPreferences.putOptionalInt(key: String, value: Int?) {
+    edit().apply { if (value == null) remove(key) else putInt(key, value) }.apply()
 }

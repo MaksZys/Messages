@@ -70,11 +70,6 @@
                 android:layout_height="wrap_content"
                 android:text="@string/general_settings" />
 
-            <org.fossify.commons.views.PurchaseThankYouItem
-                android:id="@+id/settings_purchase_thank_you_holder"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"/>
-
             <RelativeLayout
                 android:id="@+id/settings_use_english_holder"
                 style="@style/SettingsHolderSwitchStyle"
@@ -181,6 +176,52 @@
 
             </RelativeLayout>
 
+            <RelativeLayout
+                android:id="@+id/settings_interface_size_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_interface_size_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/interface_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_interface_size"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_interface_size_label"
+                    tools:text="@string/size_normal" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_message_field_size_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_message_field_size_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/message_field_size" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_message_field_size"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_message_field_size_label"
+                    tools:text="@string/size_normal" />
+
+            </RelativeLayout>
+
             <include
                 android:id="@+id/settings_general_settings_divider"
                 layout="@layout/divider" />
@@ -240,6 +281,54 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/outgoing_messages" />
+
+            <RelativeLayout
+                android:id="@+id/settings_default_sim_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_default_sim_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/default_sim" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_default_sim"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_default_sim_label"
+                    tools:text="SIM 1 · Orange" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_contact_format_holder"
+                style="@style/SettingsHolderTextViewStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_contact_format_label"
+                    style="@style/SettingsTextLabelStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/contact_format" />
+
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_contact_format"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@+id/settings_contact_format_label"
+                    tools:text="@string/contact_format_card" />
+
+            </RelativeLayout>
 
             <RelativeLayout
                 android:id="@+id/settings_show_character_counter_holder"

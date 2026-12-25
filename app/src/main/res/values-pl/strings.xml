@@ -93,7 +93,22 @@
     <string name="send_on_enter">Wysyłaj wiadomości po naciśnięciu klawisza Enter</string>
     <string name="mms_file_size_limit">Rozmiar wysyłanych obrazków w MMS-ach</string>
     <string name="mms_file_size_limit_none">Bez limitu</string>
+    <string name="interface_size">Rozmiar interfejsu</string>
+    <string name="message_field_size">Rozmiar pola wiadomości</string>
+    <string name="size_normal">Normalny</string>
+    <string name="size_large">Duży</string>
+    <string name="size_extra_large">Bardzo duży</string>
     <string name="outgoing_messages">Wiadomości wychodzące</string>
+    <string name="default_sim">Domyślna karta SIM</string>
+    <string name="same_as_phone">Tak jak w telefonie</string>
+    <string name="send_from_sim">Wyślij z karty</string>
+    <string name="change_sim">Zmień</string>
+    <string name="sending_from_sim">Wysyłasz z karty %s</string>
+    <string name="now_sending_from_sim">Teraz wysyłasz z karty %s</string>
+    <string name="selected_sim_unavailable">Wybrana karta SIM jest niedostępna</string>
+    <string name="contact_format">Wysyłaj kontakty jako</string>
+    <string name="contact_format_card">Wizytówka</string>
+    <string name="contact_format_ask">Pytaj za każdym razem</string>
     <string name="group_message_mms">Wysyłaj wiadomości grupowe jako MMS-y</string>
     <string name="send_long_message_mms">Wysyłaj długie wiadomości jako MMS-y</string>
     <string name="messages">Wiadomości</string>
@@ -172,4 +187,11 @@
     <string name="mms_error_carrier_disabled">Wiadomość niewysłana: operator nie obsługuje MMS-ów</string>
     <string name="mms_sending_error_details">%1$s (M%2$d)</string>
     <string name="mms_sending_error_http_details">%1$s (M%2$d/%3$d)</string>
+    <string name="about_fork">To nieoficjalna, zmodyfikowana wersja aplikacji Fossify Messages o otwartym kodzie źródłowym. Powstała, aby rozwiązać problemy z domyślną kartą SIM w telefonach z dwiema kartami SIM.</string>
+    <string name="about_not_affiliated">Aplikacja nie jest powiązana z Fossify ani przez Fossify wspierana. Dziękujemy autorom oryginału! Problemy z tą wersją zgłaszaj tutaj, a nie do nich.</string>
+    <string name="about_source_code">Kod źródłowy tej aplikacji</string>
+    <string name="about_report_problem">Zgłoś problem</string>
+    <string name="about_license">Licencja tej aplikacji (GNU GPL v3)</string>
+    <string name="about_original_app">Oryginalna aplikacja: Fossify Messages</string>
+    <string name="about_copyright">Oryginalna aplikacja © Fossify i współtwórcy. Zmiany od 2026 © MaksZys. To wolne oprogramowanie na licencji GNU General Public License w wersji 3. Nie jest objęte żadną gwarancją.</string>
 </resources>

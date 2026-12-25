@@ -5,6 +5,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Added
+- Default SIM setting on phones with multiple active SIMs
+- Clear indicator of the SIM and carrier used in a conversation
+- Interface size and message field size settings
+- Setting to send contacts as a contact card, as text or to ask every time
+- About screen of this fork, with its own privacy policy, source code link and license
+
+### Changed
+- SIM is now picked from a list instead of being switched with a single tap
+- Conversations use the default SIM unless another one is picked in them
+- Scheduled messages use the SIM of the conversation at the time of sending
+- The app has its own name, icon and app ID
+
+### Removed
+- Requests to rate the app, donate to Fossify and buy Fossify Thank You
+
+### Fixed
+- Replies from notifications being sent from the wrong SIM
+- Scheduled messages not being sent when their conversation changed after scheduling
 
 ## [1.10.3] - 2026-11-09
 ### Changed

@@ -1,1 +1,1 @@
-Open-source and Ad-free SMS/MMS messaging app
+Simple SMS and MMS app with a clear choice of the default SIM. No ads.

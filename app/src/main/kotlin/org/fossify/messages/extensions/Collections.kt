@@ -3,16 +3,6 @@ package org.fossify.messages.extensions
 import android.content.ContentValues
 import org.fossify.messages.models.Message
 
-inline fun <T> List<T>.indexOfFirstOrNull(predicate: (T) -> Boolean): Int? {
-    var index = 0
-    for (item in this) {
-        if (predicate(item))
-            return index
-        index++
-    }
-    return null
-}
-
 fun Map<String, Any>.toContentValues(): ContentValues {
     val contentValues = ContentValues()
     for (item in entries) {

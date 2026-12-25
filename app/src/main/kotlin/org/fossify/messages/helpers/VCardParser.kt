@@ -7,6 +7,7 @@ import ezvcard.VCard
 import ezvcard.io.scribe.LogoScribe
 import ezvcard.io.scribe.PhotoScribe
 import ezvcard.parameter.ImageType
+import org.fossify.commons.extensions.normalizePhoneNumber
 import org.fossify.commons.helpers.ensureBackgroundThread
 
 fun parseVCardFromUri(context: Context, uri: Uri, callback: (vCards: List<VCard>) -> Unit) {
@@ -75,4 +76,24 @@ fun VCard?.parseNameFromVCard(): String? {
         fullName = nameComponents.filter { !it.isNullOrEmpty() }.joinToString(separator = " ")
     }
     return fullName
+}
+
+/** Names, phone numbers and emails of all contacts, null when any of them has neither a number nor an email. */
+fun List<VCard>.toContactText(): String? {
+    val contacts = map { it.toContactText() ?: return null }
+    return contacts.joinToString(separator = "\n\n").ifEmpty { null }
+}
+
+private fun VCard.toContactText(): String? {
+    val numbers = telephoneNumbers
+        .mapNotNull { it.text ?: it.uri?.number }
+        .distinctBy { it.normalizePhoneNumber() }
+    val details = (numbers + emails.mapNotNull { it.value }).filter { it.isNotBlank() }
+    if (details.isEmpty()) return null
+
+    return (listOf(parseNameFromVCard().orEmpty()) + details)
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .joinToString(separator = "\n")
 }

@@ -9,6 +9,7 @@ import org.fossify.commons.extensions.getTimeFormat
 import org.fossify.commons.extensions.getTimeFormatWithSeconds
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.messages.R
+import org.fossify.messages.extensions.getThreadSim
 import org.fossify.messages.extensions.config
 import org.fossify.messages.extensions.subscriptionManagerCompat
 import org.fossify.messages.models.Message
@@ -59,7 +60,9 @@ class MessageDetailsDialog(val activity: BaseSimpleActivity, val message: Messag
     }
 
     private fun Message.getSIM(availableSIMs: List<SubscriptionInfo>): String {
-        return availableSIMs.firstOrNull { it.subscriptionId == subscriptionId }?.displayName?.toString()
+        // scheduled messages are sent from the SIM used in the thread at the time of sending
+        val simId = if (isScheduled) activity.getThreadSim(threadId)?.card?.subscriptionId else subscriptionId
+        return availableSIMs.firstOrNull { it.subscriptionId == simId }?.displayName?.toString()
             ?: activity.getString(org.fossify.commons.R.string.unknown)
     }
 
